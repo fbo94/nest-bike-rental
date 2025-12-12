@@ -5,11 +5,87 @@
 // Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
 
 generator client {
-  provider = "prisma-client"
-  output   = "../generated/prisma"
+  provider = "prisma-client-js"
+  // output   = "../generated/prisma"
 }
 
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
+}
+
+enum BikeStatus {
+  AVAILABLE
+  RESERVED
+  RENTED
+  MAINTENANCE
+  RETIRED
+}
+
+enum BikeType {
+    ROAD
+    GRAVEL
+    MOUNTAIN
+    CITY
+    CARGO
+}
+
+model Bike {
+  id        String     @id @default(uuid())
+  code      String     @unique
+  type      BikeType
+  status    BikeStatus @default(AVAILABLE)
+  brand     String
+  model     String
+  electric  Boolean   @default(false)
+  stationId String?
+
+  station   Station?   @relation(fields: [stationId], references: [id])
+  rentals   Rental[]
+
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  @@index([status])
+  @@index([stationId])
+}
+
+model Station {
+  id        String   @id @default(uuid())
+  name      String
+  address   String
+  latitude  Float
+  longitude Float
+  capacity  Int
+
+  bikes     Bike[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+enum RentalStatus {
+  ACTIVE
+  COMPLETED
+  CANCELLED
+}
+
+model Rental {
+  id          String       @id @default(uuid())
+  userId      String
+  bikeId      String
+
+  startTime   DateTime
+  endTime     DateTime?
+  status      RentalStatus @default(ACTIVE)
+  priceAmount Int
+
+  bike        Bike         @relation(fields: [bikeId], references: [id])
+
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([userId])
+  @@index([bikeId])
+  @@index([status])
 }
